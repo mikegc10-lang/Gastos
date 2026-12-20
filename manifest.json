@@ -1,17 +1,1 @@
-{
-  "name": "Flujo · Mis finanzas",
-  "short_name": "Flujo",
-  "description": "Lleva tus ingresos y gastos de forma simple y mira tu flujo del mes.",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0d0b1e",
-  "theme_color": "#0d0b1e",
-  "lang": "es-MX",
-  "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
-  ]
-}
+{"name":"Baraja · Aprender en 2027","short_name":"Baraja","description":"Cuarenta cartas para pensar: arte, humanidad, rap, negocios y vínculos.","id":"./","start_url":"./","scope":"./","display":"standalone","background_color":"#0C3B33","theme_color":"#0C3B33","lang":"es-MX","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
