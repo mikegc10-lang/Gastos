@@ -1,6 +1,6 @@
 /* Baraja + Flujo sin internet. Solo borra cachés propias: las demás apps comparten este dominio. */
-const CACHE = 'baraja-v1';
-const ASSETS = ['./','./index.html','./estilo.css','./datos.js','./iconos.js','./app.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./fuentes/titulo.woff2','./fuentes/texto-400.woff2','./fuentes/texto-700.woff2','./flujo/','./flujo/manifest.json','./flujo/icon.svg','./flujo/icon-192.png'];
+const CACHE = 'baraja-v2';
+const ASSETS = ['./','./index.html','./estilo.css','./datos.js','./extra.js','./iconos.js','./app.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./fuentes/titulo.woff2','./fuentes/texto-400.woff2','./fuentes/texto-700.woff2','./flujo/','./flujo/manifest.json','./flujo/icon.svg','./flujo/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && /^(baraja|flujo)-/.test(x)).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
