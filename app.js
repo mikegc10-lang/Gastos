@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const mezcla=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const azar=a=>a[Math.random()*a.length|0];
-const base=()=>({v:1,hechas:{},notas:{},enlaces:[],misiones:{},obras:{},gym:{},hist:{},resp:[],ses:[],base:{},ik:{},arg:[],ens:[],ritmo:[],leido:{},actual:null,tiempo:15});
+const base=()=>({v:1,hechas:{},notas:{},enlaces:[],misiones:{},obras:{},gym:{},hist:{},resp:[],ses:[],base:{},ik:{},arg:[],ens:[],ritmo:[],leido:{},mod:{},prac:[],actual:null,tiempo:15});
 let S=base();
 try{const g=JSON.parse(localStorage.getItem(LLAVE));if(g&&g.v)S=Object.assign(base(),g);if(!S.hist)S.hist={}}catch(e){}
 let avisado=false;
@@ -41,11 +41,11 @@ function vHoy(){
   let h=`<div class="pila gr"><div class="pila"><h1>${n||S.resp.length?'¿Cuánto tiempo tienes?':'Aprender en 2027'}</h1>${n||S.resp.length?'':'<p class="sv">Cada día tiene tres partes: aprender sobre un tema, reflexionar con una carta y comprobar lo que ya sabes.</p>'}<div class="fila">${botones}</div></div>`;
   const sinBase=RK.filter(k=>!S.base[k]);
   if(sinBase.length===5)h+=`<section class="zona pila"><span class="pill" style="align-self:flex-start;--c:#F5BE26;--t:#2b1e00">Primero</span><h2>Mide de dónde partes</h2><p>Un diagnóstico de 15 preguntas por tema. Sin él no hay forma de saber cuánto aprendes.</p><button class="b" data-a="examen" data-v="diag:${g}">Diagnóstico de ${RUTAS[g].n}</button></section>`;
-  const aprende=ei>=0?`<section class="zona pila" style="${col(g)}"><p class="sv ch">Aprende · ${RUTAS[g].n} · ${T.eras[ei][1]}</p><h2>${T.eras[ei][0]}</h2><p>${T.eras[ei][2]}</p><div class="fila"><button class="b" data-a="leeHoy" data-v="${g+ei}">Lo leí</button><button class="lk" data-a="verTema" data-v="${g}">Ver todo el tema</button></div></section>`:'';
+  const sm=sigMod(g),aprende=sm?`<section class="zona pila" style="${col(g)}"><p class="sv ch">Aprende · ${RUTAS[g].n}</p><h2>${sm.n}</h2><p>${sm.meta}</p>${chips(sm.id)}<button class="b" data-a="mod" data-v="${sm.id}">${(S.mod[sm.id]||{}).paso?'Seguir el módulo':'Estudiar'}</button></section>`:ei>=0?`<section class="zona pila" style="${col(g)}"><p class="sv ch">Aprende · ${RUTAS[g].n} · ${T.eras[ei][1]}</p><h2>${T.eras[ei][0]}</h2><p>${T.eras[ei][2]}</p><div class="fila"><button class="b" data-a="leeHoy" data-v="${g+ei}">Lo leí</button><button class="lk" data-a="verTema" data-v="${g}">Ver todo el tema</button></div></section>`:'';
   const recuerda=pe.length?`<section class="zona pila"><p class="sv ch">Recuerda</p><h2>${pe.length} ${pe.length===1?'pregunta toca':'preguntas tocan'} hoy</h2><p>Cosas que ya viste, de vuelta con días de distancia. Unos dos minutos.</p><button class="b" data-a="examen" data-v="repaso:">Repasar</button></section>`:'';
   if(min===5)h+=recuerda||aprende||`<section class="zona pila"><h2>Un reto corto</h2><p>Un minuto y medio para pensar rápido.</p><button class="b" data-a="juegoAzar">Jugar</button></section>`;
   else{
-    if(min===30)h+=aprende;
+    h+=aprende;
     if(c){const b=C[c.b[0]], sigue=nota(c.id).paso>0;
       h+=`<p class="sv ch" style="margin-bottom:-14px">Reflexiona</p><section class="mano">${carta(c.id)}<div class="pila"><p class="sv">Carta ${c.num} · ${RUTAS[c.p].n}</p><h2>${c.q}</h2></div></section>
       <button class="b a" data-a="abrir" data-v="${c.id}">${sigue?'Seguir donde me quedé':'Voltear la carta'}</button>
@@ -306,6 +306,7 @@ RK.forEach(r=>{const T=SABER[r],it=[],otros=(arr,x,k)=>mezcla(arr.filter(y=>y!==
   const cs=CARTAS.filter(c=>c.p===r);
   cs.forEach(c=>it.push({id:`k:${c.id}`,r,t:'Cartas',carta:c.id,mk:()=>({q:`¿Qué carta enseña esto? «${c.k}»`,ok:c.n,ops:op(c.n,mezcla(cs.filter(y=>y!==c)).slice(0,3).map(y=>y.n)),ex:`Carta ${c.num}, «${c.n}»: ${c.k}`,abre:c.id})}));
   BANCO[r]=it;it.forEach(x=>ITEM[x.id]=x)});
+MODULOS.forEach(m=>m.q.forEach((q,i)=>{const x={id:`m:${m.id}:${i}`,r:m.r,t:'Módulo '+m.n,mk:()=>({q:q[0],ok:q[1],ops:mezcla([q[1],...q[2]]),ex:q[3]})};BANCO[m.r].push(x);ITEM[x.id]=x}));
 window.__banco=ITEM;
 /* repaso espaciado: 1, 3, 7, 21 y 60 días */
 const INT=[1,3,7,21,60];
@@ -347,15 +348,16 @@ function estadisticas(){
   const arg=S.arg.length>=6?(()=>{const a=S.arg.slice(0,5),z=S.arg.slice(-5),m=v=>v.reduce((s,x)=>s+x.s,0)/v.length;return `<section class="zona pila"><h2>Cómo argumentas</h2><div class="kpi"><div><span class="sv ch">Primeras 5 respuestas</span><b>${m(a).toFixed(1)} de 4</b></div><div><span class="sv ch">Últimas 5</span><b>${m(z).toFixed(1)} de 4</b></div></div><p class="sv ch">Cuenta si das razón, caso concreto y matiz, y si evitas absolutos. Mide la forma, no si tienes razón.</p></section>`})():'';
   const rit=S.ritmo.length?`<section class="zona pila" style="${col('r')}"><h2>Precisión de ritmo</h2><div class="kpi"><div><span class="sv ch">Primera prueba</span><b>${S.ritmo[0].p} %</b><span class="sv ch">desvío ${S.ritmo[0].sd} ms</span></div><div><span class="sv ch">Última</span><b>${S.ritmo[S.ritmo.length-1].p} %</b><span class="sv ch">desvío ${S.ritmo[S.ritmo.length-1].sd} ms</span></div></div><p class="sv ch">Porcentaje de golpes a menos de 60 ms de tu propio pulso. El desvío mide qué tan parejo eres: entre más bajo, mejor. No penaliza el retraso fijo de bocinas o audífonos.</p></section>`:'';
   const ag=Object.entries(JUEGOS).map(([k,j])=>{const h=S.hist[k]||[];if(h.length<4)return '';const m=v=>v.reduce((s,x)=>s+x,0)/v.length,a=m(h.slice(0,3)),z=m(h.slice(-3));return `<div class="fila entre"><span>${j[0]}</span><b>${a.toFixed(1)} → ${z.toFixed(1)}</b></div>`}).join('');
-  return `${sec}${calib}${arg}${rit}${ag?`<section class="zona pila"><h2>Agilidad</h2><p class="sv ch">Promedio de tus primeras 3 rondas contra las últimas 3. En Dos atrás y Mostrador la dificultad sube contigo: mantener el puntaje ya es mejorar.</p>${ag}</section>`:''}
+  return `${sec}${practica()}${calib}${arg}${rit}${ag?`<section class="zona pila"><h2>Agilidad</h2><p class="sv ch">Promedio de tus primeras 3 rondas contra las últimas 3. En Dos atrás y Mostrador la dificultad sube contigo: mantener el puntaje ya es mejorar.</p>${ag}</section>`:''}
   <details><summary>Cómo se mide</summary><div class="pila ch" style="padding-bottom:16px"><p>Cada examen saca preguntas al azar de todo el tema, no solo de lo que ya estudiaste. Así la medición no se hace trampa.</p><p><b>Punto de partida</b> es tu diagnóstico. <b>Ahora</b> usa tus últimas 45 respuestas de examen. El rango («entre… y…») es donde probablemente está tu nivel real, con 95 % de confianza. Con pocas preguntas es ancho.</p><p><b>Mejora comprobada</b> aparece cuando la diferencia con tu diagnóstico difícilmente sería suerte (prueba de dos proporciones, menos de 5 % de probabilidad).</p><p><b>Saber de verdad</b> es acertar una pregunta tres veces seguidas, con días de distancia entre cada una.</p><p>Lo que no mide: si tus ideas son buenas, si rapeas con estilo o si ligas mejor. Eso se ve en tus escritos, en tus grabaciones y en las misiones de afuera.</p></div></details>`}
 
 /* ── temas ── */
-let sub='historia';
+let sub='modulos';
 function vTemas(){
-  const f=filtro,T=SABER[f],cs=CARTAS.filter(c=>c.p===f),tb=[['historia','Historia'],['hitos','Hitos'],['refs','Referentes'],['ideas','Ideas'],['cartas','Cartas']];
+  const f=filtro,T=SABER[f],cs=CARTAS.filter(c=>c.p===f),tb=[['modulos','Estudio'],['historia','Historia'],['hitos','Hitos'],['refs','Referentes'],['ideas','Ideas'],['cartas','Cartas']];
   let h=`<div class="pila gr"><div class="pila"><h1>Temas</h1><div class="tabs">${RK.map(k=>`<button class="tab" style="${col(k)}" data-a="filtro" data-v="${k}" aria-pressed="${k===f}">${RUTAS[k].n}</button>`).join('')}</div></div>
   <section class="pila" style="${col(f)}"><p>${T.intro}</p><div class="tabs">${tb.map(t=>`<button class="tab osc2" data-a="sub" data-v="${t[0]}" aria-pressed="${sub===t[0]}">${t[1]}</button>`).join('')}</div></section><div class="pila gr" style="${col(f)}">`;
+  if(sub==='modulos')h+=`<p class="sv">Cinco módulos para aprender a fondo y practicar. Cada uno: lectura, ejemplo resuelto, práctica, preguntas, enseñar y un reto real.</p><div class="lista">${MODULOS.filter(m=>m.r===f).map((m,i)=>`<button data-a="mod" data-v="${m.id}"><span class="nmod">${i+1}</span><span><b>${m.n}</b><span class="sv">${m.meta}</span>${chips(m.id)}</span></button>`).join('')}</div>`;
   if(sub==='historia')h+=T.eras.map((e,i)=>`<section class="era pila" style="gap:8px"><p class="sv ch">${e[1]}</p><h2>${e[0]}</h2><p>${e[2]}</p><button class="lk sv" data-a="leido" data-v="${i}" aria-pressed="${!!S.leido[f+i]}">${S.leido[f+i]?'Leído':'Marcar como leído'}</button></section>`).join('');
   if(sub==='hitos')h+=`<ol class="linea">${T.hitos.map(x=>`<li><b>${x[1]}</b>${x[2]}</li>`).join('')}</ol>`;
   if(sub==='refs')h+=`<div class="pila">${T.refs.map(x=>`<section class="era"><h3>${x[0]}</h3><p class="sv ch">${x[1]}</p><p style="margin-top:4px">${may(x[2])}.</p></section>`).join('')}</div>`;
@@ -436,8 +438,60 @@ function vRitmo(){
       el.innerHTML=`<h2>${p} % de golpes parejos</h2><dl class="vals fb"><dt>Desvío (qué tan parejo)</dt><dd>${Math.round(sd)} ms</dd><dt>Tendencia</dt><dd>${Math.abs(m)<15?'a tiempo':m<0?`te adelantas ${Math.round(-m)} ms`:`te atrasas ${Math.round(m)} ms`}</dd><dt>Golpes tocados</dt><dd>${n} de 32</dd></dl><p>${ant?`La vez pasada: ${ant.p} % y ${ant.sd} ms de desvío.`:'Esta es tu primera medición.'} ${sd<30?'Muy parejo: eso es lo que hace que un flow se sienta firme.':'Para bajar el desvío, asiente con la cabeza en cada golpe antes de tocar.'}</p><button class="op" style="text-align:center" data-a="ritmo">Otra vez</button>`},(t0-AC.currentTime+N*sp+.6)*1000);
     limpiar=()=>{clearTimeout(fin);clearInterval(iv)}})}
 
+/* ═════════ MÓDULOS DE ESTUDIO Y PRÁCTICA ═════════ */
+const MOD=Object.fromEntries(MODULOS.map(m=>[m.id,m]));
+const NIV=[['Conoce','Acertaste 2 de 3 preguntas'],['Practica','Hiciste la práctica guiada'],['Aplica','Reto real con 6 de 8 o más'],['Enseña','Explicaste el 75 % de las ideas']];
+const mn=id=>S.mod[id]||(S.mod[id]={paso:0});
+const niveles=id=>{const n=S.mod[id]||{};return [(n.qb||0)>=2,!!n.pr,(n.retos||[]).some(x=>x.s>=6),((n.en||{}).pct||0)>=.75]};
+const chips=id=>`<span class="chips">${niveles(id).map((v,i)=>`<i class="${v?'si':''}" title="${NIV[i][0]}">${NIV[i][0]}</i>`).join('')}</span>`;
+const sigMod=r=>MODULOS.filter(m=>m.r===r).find(m=>niveles(m.id).some(v=>!v));
+const PM=['Lee','Ejemplo','Practica','Comprueba','Enseña','Reto'];
+let MD=null;
+function abreMod(id,p){MD=id;const n=mn(id);if(p!=null)n.paso=p;guarda();L=null;vMod();scrollTo(0,0)}
+function vMod(){const m=MOD[MD],n=mn(MD),p=n.paso,lista=MODULOS.filter(x=>x.r===m.r),num=lista.indexOf(m)+1;let h='';
+  if(p===0)h=`<p class="sv ch">${RUTAS[m.r].n} · módulo ${num} de ${lista.length}</p><h1>${m.n}</h1><div class="clave"><b>Al terminar podrás:</b> ${m.meta}</div>${m.lee.map(x=>`<section class="idea"><h3>${x[0]}</h3><p>${x[1]}</p></section>`).join('')}<div class="dato"><b>Para profundizar.</b> ${m.mas}</div>`;
+  if(p===1)h=`<p class="sv ch">Ejemplo resuelto</p><h1>${m.ej[0]}</h1><ol class="pasosej">${m.ej[1].map(x=>`<li>${x}</li>`).join('')}</ol><p class="sv">Fíjate en el orden: así se ve el método aplicado por alguien que ya lo domina.</p>`;
+  if(p===2)h=`<p class="sv ch">Práctica guiada · ${FORMATO[m.pr.t]}</p><h1 style="font-size:25px">${m.pr.p}</h1><div id="reto" class="pila"></div><button class="b a" style="background:var(--tinta);color:#fff;margin-top:8px" data-a="mprac">${n.pr?'Práctica hecha':'Terminé la práctica'}</button>`;
+  if(p===3)h=`<p class="sv ch">Comprueba</p><h1>Tres preguntas</h1><p class="sv">Contesta sin volver a la lectura. Si fallas, vuelve después: estas preguntas también salen en tus exámenes y repasos.</p>${m.q.map((q,i)=>`<section class="pila" style="gap:8px" data-q="${i}"><h3>${i+1}. ${q[0]}</h3>${mezcla([q[1],...q[2]]).map(o=>`<button class="op" data-a="mq" data-v="${i}">${o}</button>`).join('')}<div></div></section>`).join('')}<div id="mqres" aria-live="polite"></div>`;
+  if(p===4){const e=n.en||{};h=`<p class="sv ch">Enséñalo</p><h1>${m.en.p}</h1><p class="sv">Explicar a otro es la prueba más dura de que entendiste. Escribe como si le hablaras; la app revisa qué ideas clave cubriste.</p><textarea id="ent" style="min-height:170px" aria-label="Tu explicación">${esc(e.t)}</textarea><button class="b a" style="background:var(--tinta);color:#fff" data-a="menseña">Revisar mi explicación</button><div id="enres">${e.pct!=null?resEns(m,e.t):''}</div>
+    <label class="fila" style="flex-wrap:nowrap;gap:10px;min-height:44px"><input type="checkbox" id="enp" ${e.persona?'checked':''} style="width:24px;height:24px;accent-color:var(--tinta)"> Se lo expliqué a una persona en vivo</label><div><label class="et" for="enq">¿Qué te preguntó o qué no entendió?</label><textarea id="enq" class="c">${esc(e.preg)}</textarea></div>`}
+  if(p===5){const rs=n.retos||[];h=`<p class="sv ch">Reto en la vida real</p><h1>${m.reto.t}</h1><p>${m.reto.d}</p><ol class="pasosej">${m.reto.pasos.map(x=>`<li>${x}</li>`).join('')}</ol>
+    <div><label class="et" for="rev">Evidencia: qué hiciste, cuándo y qué pasó</label><textarea id="rev" style="min-height:130px" placeholder="Mínimo 20 palabras. Sé concreto: nombres cambiados, fechas, números, frases textuales."></textarea></div>
+    <h2>Califícate con honestidad</h2>${m.reto.rub.map((x,i)=>`<section class="pila" style="gap:6px"><h3>${x[0]}</h3><p class="sv ch">Logrado se ve así: ${x[1]}.</p><div class="fila" style="flex-wrap:nowrap" data-rub="${i}">${['No','A medias','Logrado'].map((t,k)=>`<button class="op" style="text-align:center;padding:10px 4px" data-a="mrub" data-v="${i}:${k}">${t}</button>`).join('')}</div></section>`).join('')}
+    <button class="b a" style="background:var(--tinta);color:#fff" data-a="mreto">Guardar reto</button>
+    ${rs.length?`<section class="pila"><h2>Tus intentos</h2>${rs.slice().reverse().map(x=>`<div class="nota"><b>${x.s} de 8 · ${x.d.slice(8)}/${x.d.slice(5,7)}</b>\n${esc(x.ev)}</div>`).join('')}</section>`:''}<p class="sv ch">Si lo haces otra vez más adelante, guarda un nuevo intento: así se ve si tu práctica mejora.</p>`}
+  pinta(`<header class="cab" style="${col(m.r)}"><div><button class="x" data-a="msal" aria-label="Guardar y salir"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="pasos">${PM.map((x,i)=>`<button data-a="mpaso" data-v="${i}" class="${i<=p?'v':''}" aria-label="${x}" ${i===p?'aria-current="step"':''}><i></i></button>`).join('')}</div></div></header>
+  <div class="pila entra" style="gap:18px;${col(m.r)}"><div class="fila entre ch sv" style="margin-bottom:-8px"><span>${PM[p]}</span>${chips(MD)}</div>${h}</div><footer class="pie"><div>${p?'<button class="b s" data-a="matras">Atrás</button>':''}<button class="b" data-a="msig">${p===5?'Terminar módulo':'Seguir'}</button></div></footer>`,{lec:true});
+  if(p===2)reto($('#reto'),m.pr,n);
+  if(p===4){const t=$('#ent'),pe=$('#enp'),q=$('#enq');t.oninput=()=>{(n.en=n.en||{}).t=t.value;guarda()};pe.onchange=()=>{(n.en=n.en||{}).persona=pe.checked;guarda()};q.oninput=()=>{(n.en=n.en||{}).preg=q.value;guarda()}}
+  if(p===5)MD_RUB=[null,null,null,null]}
+let MD_RUB=[];
+function resEns(m,t){const s=plano(t||''),c=m.en.c.map(x=>[x[0],x[1].some(k=>s.includes(k))]),k=c.filter(x=>x[1]).length;
+  return `<div class="retro entra pila"><h2>${k} de ${c.length} ideas</h2><ul class="rub">${c.map(x=>`<li class="${x[1]?'si':'no'}">${x[0]}</li>`).join('')}</ul><p>${k===c.length?'Cubriste todo. Ahora explícaselo a alguien en voz alta: lo que pregunte te dirá qué no quedó claro.':'Revisa la lectura en lo que falta y vuelve a explicarlo con tus palabras.'}</p><p class="sv ch">La app busca palabras clave, no entiende tu explicación. Una persona real es mejor juez.</p></div>`}
+const A3={
+  mod:v=>abreMod(v),mpaso:v=>{mn(MD).paso=+v;guarda();vMod();scrollTo(0,0)},matras(){const n=mn(MD);n.paso--;guarda();vMod();scrollTo(0,0)},
+  msig(){const n=mn(MD);if(n.paso<5){n.paso++;guarda();vMod();scrollTo(0,0)}else{const m=MOD[MD];n.paso=0;guarda();MD=null;filtro=m.r;sub='modulos';ir('temas');toast(niveles(m.id).every(Boolean)?`Dominas «${m.n}»`:'Guardado. Te faltan niveles por cubrir')}},
+  msal(){MD=null;ir(vista)},
+  mprac(){mn(MD).pr=hoy();guarda();const y=scrollY;vMod();scrollTo(0,y);toast('Práctica registrada')},
+  mq(v,b){const m=MOD[MD],i=+v,q=m.q[i],sec=b.closest('[data-q]');if(sec.dataset.hecho)return;sec.dataset.hecho=1;const ok=b.textContent===q[1];
+    sec.querySelectorAll('.op').forEach(o=>{o.disabled=true;if(o.textContent===q[1])o.classList.add('ok')});if(!ok)b.classList.add('no');
+    sec.lastElementChild.innerHTML=`<div class="fb ${ok?'ok':'no'} entra">${q[3]}</div>`;
+    registra(`m:${MD}:${i}`,ok,-1,'modulo');const n=mn(MD);n._q=(n._q||0)+ok;n._r=(n._r||0)+1;
+    if(n._r===3){n.qb=Math.max(n.qb||0,n._q);$('#mqres').innerHTML=`<div class="fb ${n._q>=2?'ok':''}"><b>${n._q} de 3.</b> ${n._q>=2?'Nivel «Conoce» logrado.':'Relee y vuelve a intentarlo: las preguntas cambian de orden.'}</div>`;n._q=n._r=0}guarda()},
+  menseña(){const m=MOD[MD],t=$('#ent').value,n=mn(MD);if((plano(t).match(/[a-z0-9ñ]+/g)||[]).length<25)return toast('Explica con al menos 25 palabras');
+    const s=plano(t),k=m.en.c.filter(x=>x[1].some(w=>s.includes(w))).length;n.en=Object.assign(n.en||{},{t,pct:k/m.en.c.length,d:hoy()});guarda();$('#enres').innerHTML=resEns(m,t)},
+  mrub(v,b){const [i,k]=v.split(':').map(Number);MD_RUB[i]=k;b.parentNode.querySelectorAll('.op').forEach(o=>o.setAttribute('aria-pressed',o===b))},
+  mreto(){const m=MOD[MD],ev=$('#rev').value.trim();if((plano(ev).match(/[a-z0-9ñ]+/g)||[]).length<20)return toast('Describe la evidencia con al menos 20 palabras');
+    if(MD_RUB.some(x=>x==null))return toast('Califica los cuatro criterios');const s=MD_RUB.reduce((a,b)=>a+b,0),n=mn(MD);
+    (n.retos=n.retos||[]).push({s,d:hoy(),ev,rub:MD_RUB.slice()});S.prac.push({r:m.r,m:m.id,s,d:hoy()});guarda();vMod();scrollTo(0,0);toast(s>=6?`${s} de 8: nivel «Aplica» logrado`:`${s} de 8. Repítelo cuando puedas`)}
+};
+function practica(){const filas=RK.map(r=>{const ms=MODULOS.filter(m=>m.r===r),lv=[0,1,2,3].map(i=>ms.filter(m=>niveles(m.id)[i]).length),pr=S.prac.filter(x=>x.r===r);
+    const tr=pr.length>=4?(()=>{const a=pr.slice(0,2),z=pr.slice(-2),f=v=>v.reduce((s,x)=>s+x.s,0)/v.length;return ` Retos: primeros ${f(a).toFixed(1)}, últimos ${f(z).toFixed(1)} de 8.`})():pr.length?` ${pr.length} ${pr.length===1?'reto':'retos'}, último ${pr[pr.length-1].s} de 8.`:'';
+    return `<div style="${col(r)}" class="pila" style="gap:6px"><div class="fila entre"><b>${RUTAS[r].n}</b><span class="sv ch">${ms.filter(m=>niveles(m.id).every(Boolean)).length} de 5 dominados</span></div><div class="niv">${NIV.map((x,i)=>`<div><span>${x[0]}</span><b>${lv[i]}/5</b></div>`).join('')}</div>${tr?`<p class="sv ch">${tr.trim()}</p>`:''}</div>`}).join('');
+  return `<section class="zona pila"><h2>Práctica</h2><p class="sv ch">Cuatro niveles por módulo: conoces la teoría, la practicaste, la aplicaste en tu vida y la puedes enseñar. Los retos se califican con rúbrica de 8 puntos.</p>${filas}</section>`}
+
 /* ── acciones ── */
-const A={...A2,buscaAct(){ultRev=0;pideRev();const el=$('#ver');if(el)el.textContent='Buscando…'},leeHoy(v){S.leido[v]=hoy();guarda();vHoy();toast('Guardado. Mañana sigue la siguiente época')},verTema(v){filtro=v;sub='historia';ir('temas')},
+const A={...A2,...A3,buscaAct(){ultRev=0;pideRev();const el=$('#ver');if(el)el.textContent='Buscando…'},leeHoy(v){S.leido[v]=hoy();guarda();vHoy();toast('Guardado. Mañana sigue la siguiente época')},verTema(v){filtro=v;sub='historia';ir('temas')},
   ir:v=>ir(v),nada(){},abrir:v=>{abrir(v);scrollTo(0,0)},filtro:v=>{filtro=v;vTemas()},tiempo:v=>{S.tiempo=+v;guarda();vHoy()},
   cerrar(){L=null;circ=null;history.replaceState(null,'',location.pathname);ir(vista)},paso:v=>irPaso(+v),atras(){irPaso(nota(L).paso-1)},sigue(){const n=nota(L);n.paso===5?terminar():irPaso(n.paso+1)},
   pos:v=>{nota(L).pos=+v;guarda();irPaso(1)},lente:v=>{nota(L).lente=+v;guarda();const y=scrollY;vLec();scrollTo(0,y)},

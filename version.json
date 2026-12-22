@@ -1,5 +1,5 @@
 {
-"v": "2026-12-22.1626",
+"v": "2026-12-22.1752",
 "archivos": [
 "./app.js",
 "./datos.js",
@@ -19,6 +19,7 @@
 "./iconos.js",
 "./index.html",
 "./manifest.json",
+"./modulos.js",
 "./saber.js"
 ]
 }
