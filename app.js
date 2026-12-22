@@ -285,7 +285,7 @@ function vYo(){
   ${pend.length?`<section class="pila"><h2>Misiones afuera</h2>${pend.slice(0,4).map(c=>`<div class="zona pila"><p><b>${c.n}.</b> ${c.m}</p><button class="b s" data-a="mision" data-v="${c.id}">Ya la hice</button></div>`).join('')}</section>`:''}
   <section class="pila"><h2>Plan 2027</h2><p class="sv">Diez cartas por etapa: menos de una por semana. Si vas más rápido, adelante; si te atrasas, no debes nada.</p>${ETAPAS.map((e,i)=>`<details ${i===et?'open':''}><summary>${e.n}, ${e.m} (${v.filter(c=>c.e===i).length} de 10)</summary><div class="pila" style="padding-bottom:18px"><p>${e.f}</p><p><b>Obra de la etapa: ${e.o}.</b> ${e.od}</p><textarea data-obra="${i}" aria-label="Cómo te fue con ${e.o}" placeholder="¿Qué hiciste y cómo salió?">${esc(S.obras[i])}</textarea></div></details>`).join('')}</section>
   ${v.length||S.sueltas?`<section><h2 style="margin-bottom:14px">Lo que has escrito</h2>${v.slice().reverse().map(c=>{const n=nota(c.id),t=[['Crítica',n.critica],['Puente con '+C[c.b[0]].n,n.puente],[c.c,n.cierre],...(c.g.t==='crono'?c.g.x.map((x,i)=>[x,(n.crono||[])[i]]):[])].filter(x=>x[1]);return `<details><summary>${c.n}</summary><div class="pila" style="padding-bottom:16px">${t.length?t.map(x=>`<div class="nota"><b>${x[0]}</b>\n${esc(x[1])}</div>`).join(''):'<p class="sv">No escribiste nada en esta carta.</p>'}<button class="lk" data-a="abrir" data-v="${c.id}">Volver a la carta</button></div></details>`}).join('')}${(S.sueltas||[]).length?`<details><summary>Agilidad mental</summary><div class="pila" style="padding-bottom:16px">${S.sueltas.slice().reverse().map(x=>`<div class="nota"><b>${esc(x.q)}</b>\n${esc(x.t)}</div>`).join('')}</div></details>`:''}</section>`:''}
-  <section class="pila"><h2>Tus datos</h2><p class="sv">Todo se guarda solo en este teléfono. Saca un respaldo de vez en cuando.</p><div class="fila"><button class="b s" data-a="respaldo">Guardar respaldo</button><label class="b s" style="cursor:pointer">Restaurar<input type="file" id="sube" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label></div><a class="lk" href="flujo/" style="display:flex;align-items:center">Abrir Flujo, mis finanzas</a></section></div>`)}
+  <section class="pila"><h2>Tus datos</h2><p class="sv">Todo se guarda solo en este teléfono. Saca un respaldo de vez en cuando.</p><div class="fila"><button class="b s" data-a="respaldo">Guardar respaldo</button><label class="b s" style="cursor:pointer">Restaurar<input type="file" id="sube" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label></div><a class="lk" href="flujo/" style="display:flex;align-items:center">Abrir Flujo, mis finanzas</a><p class="sv ch" id="ver">${verTxt()}</p><button class="b s" data-a="buscaAct">Buscar actualización</button></section></div>`)}
 async function respaldo(){const txt=JSON.stringify(S,null,1),nom='baraja-respaldo-'+hoy()+'.json';try{const f=new File([txt],nom,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const copia=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
 
@@ -437,7 +437,7 @@ function vRitmo(){
     limpiar=()=>{clearTimeout(fin);clearInterval(iv)}})}
 
 /* ── acciones ── */
-const A={...A2,leeHoy(v){S.leido[v]=hoy();guarda();vHoy();toast('Guardado. Mañana sigue la siguiente época')},verTema(v){filtro=v;sub='historia';ir('temas')},
+const A={...A2,buscaAct(){ultRev=0;pideRev();const el=$('#ver');if(el)el.textContent='Buscando…'},leeHoy(v){S.leido[v]=hoy();guarda();vHoy();toast('Guardado. Mañana sigue la siguiente época')},verTema(v){filtro=v;sub='historia';ir('temas')},
   ir:v=>ir(v),nada(){},abrir:v=>{abrir(v);scrollTo(0,0)},filtro:v=>{filtro=v;vTemas()},tiempo:v=>{S.tiempo=+v;guarda();vHoy()},
   cerrar(){L=null;circ=null;history.replaceState(null,'',location.pathname);ir(vista)},paso:v=>irPaso(+v),atras(){irPaso(nota(L).paso-1)},sigue(){const n=nota(L);n.paso===5?terminar():irPaso(n.paso+1)},
   pos:v=>{nota(L).pos=+v;guarda();irPaso(1)},lente:v=>{nota(L).lente=+v;guarda();const y=scrollY;vLec();scrollTo(0,y)},
@@ -454,5 +454,18 @@ document.addEventListener('change',async e=>{if(e.target.id!=='sube'||!e.target.
 const enlace=()=>{const id=location.hash.slice(1);if(C[id]){abrir(id,0);scrollTo(0,0);return true}};
 addEventListener('hashchange',enlace);
 if(!enlace())ir('hoy');
-if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* actualizaciones: el service worker baja la versión nueva completa y avisa */
+let VER=null,ultRev=0,reint=2e4;
+const pideRev=()=>{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c&&Date.now()-ultRev>6e4){ultRev=Date.now();c.postMessage('revisa')}};
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{r.active&&r.active.postMessage('version');setTimeout(pideRev,1500)}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};
+    if(d.tipo==='version'){VER=d.v;const el=$('#ver');if(el)el.textContent=verTxt()}
+    if(d.tipo==='progreso'){const el=$('#ver');if(el)el.textContent=d.pausa?`Actualización en pausa (${d.hechos} de ${d.total}). Sigue cuando haya señal.`:`Bajando actualización: ${d.hechos} de ${d.total}`}
+    if(d.tipo==='lista'){VER=d.v;if(d.nueva)aviso()}
+    if(d.tipo==='revision'){if(d.estado==='sin-red'||d.estado==='incompleto'){setTimeout(()=>{ultRev=0;pideRev()},reint);reint=Math.min(reint*2,3e5)}else reint=2e4}
+    if(d.tipo==='revision'&&$('#ver')){$('#ver').textContent=d.estado==='sin-red'?'Sin conexión: tu versión funciona igual.':d.estado==='al-dia'?'Tienes la versión más nueva.':verTxt()}});
+  addEventListener('online',pideRev);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pideRev()})}
+function verTxt(){return VER?'Versión '+VER:'Preparando la app para usarla sin internet…'}
+function aviso(){if($('#upd'))return;const d=document.createElement('button');d.id='upd';d.className='upd';d.textContent='Actualización lista. Toca para verla';d.onclick=()=>{guarda();location.reload()};document.body.appendChild(d)}
 })();

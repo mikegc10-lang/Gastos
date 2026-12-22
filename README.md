@@ -8,3 +8,7 @@ App para aprender durante 2027 con cuarenta cartas de arte, humanidad, rap, nego
 - `iconos.js`: dibujos de las cartas
 - `app.js` y `estilo.css`: la app
 - `flujo/`: Flujo, la app de finanzas que antes vivía en la raíz
+
+## Actualizaciones
+
+`version.json` lista la versión y sus archivos. Al cambiar cualquier archivo, sube también un `version.json` con otra `v` (y agrega ahí los archivos nuevos). El service worker baja la versión completa en segundo plano, con reintentos, y solo entonces cambia.

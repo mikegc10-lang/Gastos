@@ -24,5 +24,6 @@
 <script src="extra.js"></script>
 <script src="iconos.js"></script>
 <script src="app.js"></script>
+<script>if(typeof CARTAS==='undefined'||typeof ICONOS==='undefined'||typeof SABER==='undefined'||typeof EXTRA==='undefined'||!document.querySelector('#nav button'))document.getElementById('app').innerHTML='<div style="padding:30px 4px"><h1>No terminó de cargar</h1><p style="margin:12px 0 20px">La señal se cortó mientras se abría la app. En cuanto la app quede guardada en tu teléfono, esto ya no pasará.</p><button class="b" onclick="location.reload()">Intentar de nuevo</button></div>';</script>
 </body>
 </html>

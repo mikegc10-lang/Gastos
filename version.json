@@ -1,0 +1,24 @@
+{
+"v": "2026-12-22.1626",
+"archivos": [
+"./app.js",
+"./datos.js",
+"./estilo.css",
+"./extra.js",
+"./flujo/icon-192.png",
+"./flujo/icon-512.png",
+"./flujo/icon.svg",
+"./flujo/index.html",
+"./flujo/manifest.json",
+"./fuentes/texto-400.woff2",
+"./fuentes/texto-700.woff2",
+"./fuentes/titulo.woff2",
+"./icon-192.png",
+"./icon-512.png",
+"./icon.svg",
+"./iconos.js",
+"./index.html",
+"./manifest.json",
+"./saber.js"
+]
+}

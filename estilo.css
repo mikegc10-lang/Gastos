@@ -92,3 +92,5 @@ details{border-top:2px solid var(--mesa3)}summary{min-height:48px;padding:12px 0
 .rub{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.rub li{padding-left:26px;position:relative}.rub li::before{position:absolute;left:0;font-weight:700}.rub .si::before{content:"✔";color:var(--ok)}.rub .no::before{content:"✘";color:var(--mal)}
 .lec .zona{background:var(--hoja2);color:var(--tinta)}
 .lista>button[style*="F3F6F1"] svg.ic{background:#F3F6F1}
+.upd{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9;min-height:52px;border-radius:12px;background:#F5BE26;color:#2b1e00;font-weight:700;border:2px solid #14201D;max-width:560px;margin:auto}
+.lec .upd{bottom:calc(84px + env(safe-area-inset-bottom))}
