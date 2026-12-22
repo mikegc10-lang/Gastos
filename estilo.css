@@ -78,3 +78,17 @@ details{border-top:2px solid var(--mesa3)}summary{min-height:48px;padding:12px 0
 .recu{background:var(--hoja2);border-radius:10px;padding:11px 14px;font-size:15px;line-height:1.4}.recu b,.recu span{display:block}
 .retro{background:#fff;border:2px solid var(--tinta);border-radius:12px;padding:16px}.retro ul{margin:6px 0 0;padding-left:20px}.retro h3+p{margin-top:6px}
 .tab.osc{border-color:var(--tinta)}.tab.osc[aria-pressed=true]{background:var(--c);color:var(--t);border-color:var(--tinta)}
+
+.recu small{display:block;color:var(--gris);font-size:13px;font-weight:700;margin-bottom:2px}
+.clave{background:#fff;border:2px solid var(--tinta);border-radius:12px;padding:16px}
+.era{border-left:4px solid var(--c);padding-left:14px}
+.linea{list-style:none;margin:0 0 0 7px;padding:0;border-left:3px solid var(--c)}
+.linea li{padding:0 0 18px 18px;position:relative}.linea li::before{content:"";position:absolute;left:-10px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--c);border:2px solid var(--mesa)}
+.linea b{display:block;font-family:Titulo;font-weight:400;font-size:17px}
+.dic{margin:0;display:flex;flex-direction:column;gap:10px}.dic dt{font-weight:700}.dic dd{margin:0;color:var(--suave)}
+.tab.osc2{border-color:var(--c)}.tab.osc2[aria-pressed=true]{background:var(--c);color:var(--t)}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi>div{background:#092C26;border-radius:10px;padding:10px 12px}.kpi b{display:block;font-family:Titulo;font-weight:400;font-size:28px;line-height:1.2}.kpi span{display:block}
+.pill{border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700;background:var(--c);color:var(--t);white-space:nowrap}
+.rub{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.rub li{padding-left:26px;position:relative}.rub li::before{position:absolute;left:0;font-weight:700}.rub .si::before{content:"✔";color:var(--ok)}.rub .no::before{content:"✘";color:var(--mal)}
+.lec .zona{background:var(--hoja2);color:var(--tinta)}
+.lista>button[style*="F3F6F1"] svg.ic{background:#F3F6F1}
